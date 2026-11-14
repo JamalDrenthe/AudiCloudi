@@ -356,7 +356,7 @@ export function UserProfile({ defaultUserId }: { defaultUserId?: string } = {}) 
   // Public Likes tracks
   const likedTracks = useMemo<Track[]>(() => {
     if (!user) return [];
-    const targetLikeIds = isOwnProfile ? likedTrackIds : (user.likes || ['track_zheavenzy_cypher', 'track_jamal_1', '1', '2']);
+    const targetLikeIds = isOwnProfile ? likedTrackIds : (user.likes || ['track_zheavenzy_cypher', '1', '2']);
     return tracks.filter((t: Track) => targetLikeIds.includes(t.id));
   }, [isOwnProfile, likedTrackIds, user, tracks]);
 
