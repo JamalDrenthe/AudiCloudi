@@ -1,14 +1,7 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { Search, Upload, Menu, X, User, LogOut, Bell, ListMusic, Coins, CreditCard, Trophy, MessageSquare, Music2, Shield } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { DirectMessageModal } from '@/components/DirectMessageModal';
 import { useAuth } from '@/context/AuthContext';
@@ -31,15 +24,20 @@ export function Navbar() {
     setIsMobileMenuOpen(false);
   }, [location.pathname]);
 
-  // Lock background scroll when mobile menu is open
+  const menuDialog = useRef<HTMLDialogElement>(null);
+  const menuTrigger = useRef<HTMLButtonElement>(null);
   useEffect(() => {
-    if (isMobileMenuOpen) {
-      document.body.style.overflow = 'hidden';
-    } else {
-      document.body.style.overflow = '';
-    }
+    const dialog = menuDialog.current;
+    const trigger = menuTrigger.current;
+    if (!isMobileMenuOpen || !dialog) return;
+    const previousOverflow = document.body.style.overflow;
+    dialog.showModal();
+    dialog.querySelector<HTMLButtonElement>('[data-menu-close]')?.focus();
+    document.body.style.overflow = 'hidden';
     return () => {
-      document.body.style.overflow = '';
+      dialog.close();
+      document.body.style.overflow = previousOverflow;
+      trigger?.focus();
     };
   }, [isMobileMenuOpen]);
 
@@ -49,6 +47,7 @@ export function Navbar() {
       addRecentSearch(searchQuery.trim(), user?.id);
       navigate(`/search?q=${encodeURIComponent(searchQuery.trim())}`);
       setSearchQuery('');
+      setIsMobileMenuOpen(false);
     }
   };
 
@@ -63,193 +62,13 @@ export function Navbar() {
               <img src={logoImg} alt="CloudiAudi Logo" className="w-full h-full object-contain drop-shadow-[0_2px_8px_rgba(40,80,180,0.4)]" />
             </div>
           </Link>
-
-          {/* Navigation Links - Desktop */}
-          <div className="hidden lg:flex items-center gap-6">
-            <Link
-              to="/"
-              className="text-[13px] font-normal text-[#f5f5f7]/70 hover:text-white transition-colors duration-200 tracking-tight"
-            >
-              Home
-            </Link>
-            <Link
-              to="/charts"
-              className="text-[13px] font-normal text-[#f5f5f7]/70 hover:text-white transition-colors duration-200 tracking-tight flex items-center gap-1.5"
-            >
-              <Trophy className="w-3.5 h-3.5 text-amber-400" />
-              <span>Top 20</span>
-            </Link>
-            <Link
-              to="/artists"
-              className="text-[13px] font-normal text-[#f5f5f7]/70 hover:text-white transition-colors duration-200 tracking-tight flex items-center gap-1.5"
-            >
-              <Music2 className="w-3.5 h-3.5 text-[#fa233b]" />
-              <span>Artiesten</span>
-            </Link>
-            <Link
-              to="/library"
-              className="text-[13px] font-normal text-[#f5f5f7]/70 hover:text-white transition-colors duration-200 tracking-tight"
-            >
-              Library
-            </Link>
-            <Link
-              to="/pricing"
-              className="text-[13px] font-normal text-[#f5f5f7]/70 hover:text-white transition-colors duration-200 tracking-tight"
-            >
-              Prijzen
-            </Link>
-            {isAuthenticated && (
-              <Link
-                to="/upload"
-                className="text-[13px] font-normal text-[#f5f5f7]/70 hover:text-white transition-colors duration-200 tracking-tight flex items-center gap-1"
-              >
-                <Upload className="w-3.5 h-3.5" />
-                <span>Upload</span>
-              </Link>
-            )}
-          </div>
-
-          {/* Apple Spotlight Search Bar */}
-          <form onSubmit={handleSearch} className="flex-1 max-w-xs sm:max-w-sm hidden sm:block">
-            <div className="relative group">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-[#86868b] group-focus-within:text-[#f5f5f7] transition-colors" />
-              <input
-                type="search"
-                placeholder="Zoeken naar nummers, artiesten..."
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full h-8 pl-9 pr-3 text-xs bg-white/[0.08] hover:bg-white/[0.12] focus:bg-white/[0.14] text-[#f5f5f7] placeholder-[#86868b] border border-white/[0.08] focus:border-white/20 rounded-full outline-none transition-all duration-200"
-              />
-            </div>
-          </form>
-
-          {/* Right Action Icons & User */}
-          <div className="flex items-center gap-2">
-            {isAuthenticated ? (
-              <>
-                {/* Apple Wallet / Credits Pill (visible on sm+) */}
-                <Link
-                  to="/pricing"
-                  className="hidden sm:flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/[0.08] hover:bg-white/[0.14] border border-white/[0.08] text-xs font-medium text-[#f5f5f7] transition-all"
-                  title="Credits overzicht"
-                >
-                  <Coins className="w-3 h-3 text-amber-400" />
-                  <span className="font-mono text-[11px]">{(credits || 0).toLocaleString()}</span>
-                </Link>
-
-                {/* Direct Messages (visible on md+) */}
-                <Button
-                  variant="ghost"
-                  size="icon-sm"
-                  className="hidden md:flex relative text-[#f5f5f7]/80 hover:text-white"
-                  onClick={() => setIsDMOpen(true)}
-                  title="Privé berichten"
-                >
-                  <MessageSquare className="w-4 h-4" />
-                  {directMessages.length > 0 && (
-                    <span className="absolute top-1 right-1 w-2 h-2 bg-[#fa233b] rounded-full ring-2 ring-black" />
-                  )}
-                </Button>
-
-                {/* Notifications (visible on md+) */}
-                <Button
-                  variant="ghost"
-                  size="icon-sm"
-                  className="hidden md:flex relative text-[#f5f5f7]/80 hover:text-white"
-                  onClick={() => navigate('/notifications')}
-                  title="Meldingen"
-                >
-                  <Bell className="w-4 h-4" />
-                  {unreadNotifications > 0 && (
-                    <span className="absolute top-1 right-1 w-2 h-2 bg-[#fa233b] rounded-full ring-2 ring-black" />
-                  )}
-                </Button>
-
-                {/* User Dropdown */}
-                <DropdownMenu>
-                  <DropdownMenuTrigger asChild>
-                    <button className="relative h-7 w-7 rounded-full overflow-hidden ring-1 ring-white/20 hover:ring-white/40 transition-all outline-none">
-                      <Avatar className="h-full w-full">
-                        <AvatarImage src={user?.avatarUrl} alt={user?.displayName} />
-                        <AvatarFallback className="text-xs">{user?.displayName?.[0]}</AvatarFallback>
-                      </Avatar>
-                    </button>
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent className="w-60 bg-[#1c1c1e]/95 backdrop-blur-2xl border border-white/10 rounded-2xl shadow-2xl p-1.5 text-[#f5f5f7]" align="end">
-                    <div className="flex items-center gap-2.5 p-2 rounded-xl bg-white/[0.04]">
-                      <Avatar className="h-8 w-8">
-                        <AvatarImage src={user?.avatarUrl} alt={user?.displayName} />
-                        <AvatarFallback>{user?.displayName?.[0]}</AvatarFallback>
-                      </Avatar>
-                      <div className="flex flex-col min-w-0">
-                        <p className="text-xs font-semibold text-white truncate">{user?.displayName}</p>
-                        <p className="text-[11px] text-[#86868b] truncate">@{user?.username}</p>
-                      </div>
-                    </div>
-                    <div className="px-2.5 py-1.5 bg-white/[0.03] rounded-lg my-1 flex items-center justify-between text-xs">
-                      <span className="text-[#86868b] text-[11px] capitalize">Plan: <strong className="text-white font-medium">{plan || 'Artiest'}</strong></span>
-                      <span className="font-mono text-amber-400 font-medium text-[11px] flex items-center gap-1">
-                        <Coins className="w-3 h-3" />
-                        {(credits || 0).toLocaleString()}
-                      </span>
-                    </div>
-                    <DropdownMenuSeparator className="bg-white/[0.08]" />
-                    <DropdownMenuItem className="rounded-lg text-xs hover:bg-white/[0.08] cursor-pointer" onClick={() => setIsDMOpen(true)}>
-                      <MessageSquare className="mr-2 h-3.5 w-3.5 text-[#fa233b]" />
-                      Privé Berichten
-                    </DropdownMenuItem>
-                    <DropdownMenuItem className="rounded-lg text-xs hover:bg-white/[0.08] cursor-pointer" asChild>
-                      <Link to="/charts">
-                        <Trophy className="mr-2 h-3.5 w-3.5 text-amber-400" />
-                        Top 20 Hitlijst
-                      </Link>
-                    </DropdownMenuItem>
-                    <DropdownMenuItem className="rounded-lg text-xs hover:bg-white/[0.08] cursor-pointer" asChild>
-                      <Link to="/library?tab=uploads">
-                        <ListMusic className="mr-2 h-3.5 w-3.5" />
-                        Mijn Bibliotheek
-                      </Link>
-                    </DropdownMenuItem>
-                    <DropdownMenuItem className="rounded-lg text-xs hover:bg-white/[0.08] cursor-pointer" asChild>
-                      <Link to="/pricing">
-                        <CreditCard className="mr-2 h-3.5 w-3.5 text-[#2997ff]" />
-                        Abonnement & Credits
-                      </Link>
-                    </DropdownMenuItem>
-                    <DropdownMenuItem className="rounded-lg text-xs hover:bg-white/[0.08] cursor-pointer" asChild>
-                      <Link to={`/user/${user?.id}`}>
-                        <User className="mr-2 h-3.5 w-3.5" />
-                        Profiel
-                      </Link>
-                    </DropdownMenuItem>
-                    {user?.role === 'admin' && (
-                      <DropdownMenuItem className="rounded-lg text-xs hover:bg-white/[0.08] cursor-pointer" asChild>
-                        <Link to="/admin">Admin Paneel</Link>
-                      </DropdownMenuItem>
-                    )}
-                    <DropdownMenuSeparator className="bg-white/[0.08]" />
-                    <DropdownMenuItem className="rounded-lg text-xs text-rose-400 hover:bg-white/[0.08] cursor-pointer" onClick={logout}>
-                      <LogOut className="mr-2 h-3.5 w-3.5" />
-                      Uitloggen
-                    </DropdownMenuItem>
-                  </DropdownMenuContent>
-                </DropdownMenu>
-              </>
-            ) : (
-              <div className="flex items-center gap-2">
-                <Button variant="ghost" size="sm" asChild className="text-xs text-[#f5f5f7]/80 hover:text-white px-2.5 sm:px-3">
-                  <Link to="/login">Inloggen</Link>
-                </Button>
-                <Button variant="apple" size="sm" asChild className="hidden sm:inline-flex text-xs px-3.5 h-7">
-                  <Link to="/register">Aanmelden</Link>
-                </Button>
-              </div>
-            )}
-
-            {/* Mobile Menu Button - High contrast, accessible Apple glass button */}
+          <div className="flex items-center">
             <button
               type="button"
-              className="lg:hidden w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-white/[0.08] hover:bg-white/[0.16] active:scale-95 border border-white/10 flex items-center justify-center text-white transition-all shadow-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-white/30"
+              ref={menuTrigger}
+              aria-expanded={isMobileMenuOpen}
+              aria-controls="cloudiaudi-navigation"
+              className="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-white/[0.08] hover:bg-white/[0.16] active:scale-95 border border-white/10 flex items-center justify-center text-white transition-all shadow-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-white/30"
               onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
               aria-label={isMobileMenuOpen ? "Menu sluiten" : "Menu openen"}
             >
@@ -266,9 +85,9 @@ export function Navbar() {
 
     {/* Fullscreen Apple-Style Mobile Menu Overlay (Rendered outside <nav> to avoid containing-block collapse) */}
     {isMobileMenuOpen && (
-      <div
-        className="lg:hidden fixed inset-0 z-[100] bg-black/98 backdrop-blur-3xl flex flex-col animate-fade-in"
-        style={{ height: '100dvh' }}
+      <dialog ref={menuDialog} id="cloudiaudi-navigation" aria-label="Hoofdnavigatie"
+        onCancel={(event) => { event.preventDefault(); setIsMobileMenuOpen(false); }}
+        className="fixed inset-0 m-0 h-dvh max-h-none w-full max-w-none bg-black text-white open:flex flex-col animate-fade-in"
       >
         {/* Mobile Header Bar */}
         <div className="h-12 md:h-14 px-4 sm:px-6 flex items-center justify-between border-b border-white/[0.08] flex-shrink-0 bg-black/50">
@@ -285,6 +104,7 @@ export function Navbar() {
 
           <button
             type="button"
+            data-menu-close
             onClick={() => setIsMobileMenuOpen(false)}
             className="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-white/[0.1] hover:bg-white/[0.2] active:scale-95 border border-white/15 flex items-center justify-center text-white transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-white/30"
             aria-label="Menu sluiten"
@@ -319,7 +139,7 @@ export function Navbar() {
                 </Avatar>
                 <div className="flex-1 min-w-0">
                   <p className="text-sm font-semibold text-white truncate">{user.displayName}</p>
-                  <p className="text-xs text-[#86868b] truncate">@{user.username}</p>
+                  <p className="text-xs text-[#86868b] truncate">@{user.username} · {plan || 'Artiest'}</p>
                 </div>
                 <Link
                   to="/pricing"
@@ -442,6 +262,13 @@ export function Navbar() {
             )}
 
             {isAuthenticated && (
+              <Link to="/library?tab=uploads" onClick={() => setIsMobileMenuOpen(false)}
+                className="flex items-center gap-3 px-3.5 py-3 rounded-xl text-white hover:bg-white/[0.06]">
+                <ListMusic className="w-5 h-5" /> Mijn uploads
+              </Link>
+            )}
+
+            {isAuthenticated && (
               <Link
                 to={`/user/${user?.id}`}
                 onClick={() => setIsMobileMenuOpen(false)}
@@ -499,7 +326,7 @@ export function Navbar() {
             )}
           </div>
         </div>
-      </div>
+      </dialog>
     )}
 
     {/* Direct Message Modal */}
